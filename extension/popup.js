@@ -60,8 +60,8 @@ async function init() {
 
   // solved.ac API + 페이지 DOM 추출 병렬 실행
   const [apiRes, scriptRes] = await Promise.all([
-    fetch(`https://solved.ac/api/v3/problem/show?problemId=${probId}`)
-      .then(r => { if (!r.ok) throw new Error(`solved.ac ${r.status}`); return r.json(); }),
+    BrowserAPI.runtime.sendNativeMessage(HOST, { action: 'fetch_problem', id: probId })
+      .then(r => { if (!r?.success) throw new Error(r?.error ?? 'solved.ac 호출 실패'); return r.data; }),
     BrowserAPI.scripting.executeScript({ target: { tabId: tab.id }, func: extractPageInfo }),
   ]).catch(e => {
     document.getElementById('status').textContent = `오류: ${e.message}`;
@@ -76,11 +76,13 @@ async function init() {
   const tags                     = (data.tags ?? []).map(
     t => t.displayNames?.find(d => d.language === 'ko')?.name ?? t.key
   );
+  const title = data.titles?.find(t => t.language === 'ko')?.title
+             ?? data.titles?.[0]?.title ?? data.titleKo ?? data.title ?? "";
 
   document.getElementById('status').style.display = 'none';
   document.getElementById('info').style.display   = 'block';
   document.getElementById('prob-id').textContent    = probId;
-  document.getElementById('prob-title').textContent = data.titleKo ?? data.title ?? '';
+  document.getElementById('prob-title').textContent = title;
   document.getElementById('prob-tier').textContent  = tierName(data.level ?? 0);
   document.getElementById('prob-tags').textContent  = tags.join(', ') || '—';
   document.getElementById('prob-time').textContent  = timeLimit ?? '—';
@@ -113,7 +115,7 @@ async function init() {
         action:     'new_prob',
         platform:   'BOJ',
         id:         probId,
-        title:      data.titleKo ?? data.title ?? '',
+        title:      title,
         tier:       tierName(data.level ?? 0),
         tags,
         samples,

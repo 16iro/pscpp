@@ -11,6 +11,8 @@ import os
 import shutil
 import struct
 import sys
+import urllib.error
+import urllib.request
 
 # 이 스크립트 기준으로 레포 루트 계산 (native-host/ 의 상위)
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -84,6 +86,46 @@ def _write_samples(dest: str, samples: list):
             f.write(out if out.endswith('\n') else out + '\n')
 
 
+# ── solved.ac v4 ─────────────────────────────────────────────
+
+SOLVED_API = 'https://solved.ac/api/v4'
+CRED_FILE  = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'solved_ac.json')
+
+
+def _load_credentials():
+    """solved_ac.json ({"client_id","client_secret"}) 또는 환경변수 SOLVED_AC_CLIENT_ID/SECRET."""
+    cid = os.environ.get('SOLVED_AC_CLIENT_ID')
+    sec = os.environ.get('SOLVED_AC_CLIENT_SECRET')
+    if (not cid or not sec) and os.path.exists(CRED_FILE):
+        with open(CRED_FILE, encoding='utf-8') as f:
+            d = json.load(f)
+        cid, sec = d.get('client_id'), d.get('client_secret')
+    return cid, sec
+
+
+def handle_fetch_problem(msg: dict) -> dict:
+    prob_id = str(msg.get('id', ''))
+    if not prob_id.isdigit():
+        return {'success': False, 'error': 'id 필드 오류'}
+    cid, sec = _load_credentials()
+    if not cid or not sec:
+        return {'success': False,
+                'error': f'solved.ac 키 없음: {CRED_FILE} 에 client_id/client_secret 을 넣으세요'}
+    req = urllib.request.Request(
+        f'{SOLVED_API}/problems/{prob_id}',
+        headers={'x-client-id': cid, 'x-client-secret': sec,
+                 'Accept': 'application/json', 'User-Agent': 'pscpp-host/1.0'})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            data = json.loads(r.read().decode('utf-8'))
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode('utf-8', 'replace')[:200]
+        return {'success': False, 'error': f'solved.ac {e.code}: {detail}'}
+    except Exception as e:
+        return {'success': False, 'error': f'solved.ac 요청 실패: {e}'}
+    return {'success': True, 'data': data}
+
+
 # ── 액션 핸들러 ───────────────────────────────────────────────
 
 def handle_new_prob(msg: dict) -> dict:
@@ -146,6 +188,7 @@ def handle_new_prob(msg: dict) -> dict:
 
 HANDLERS = {
     'new_prob': handle_new_prob,
+    'fetch_problem': handle_fetch_problem,
 }
 
 if __name__ == '__main__':

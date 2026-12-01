@@ -36,3 +36,6 @@ web-ext-artifacts/
 # 기타
 .DS_Store
 Thumbs.db
+
+# solved.ac API 키
+native-host/solved_ac.json
