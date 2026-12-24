@@ -43,7 +43,7 @@ void solve() {
         for (int r = 0; r < r1; r++) {
             for (int c = 0; c < c2; c++) {
                 for (int i = 0; i < r2; i++) {
-                    matR[r][c] += mat1[r][i] * mat2[i][c];
+                    matR[r][c] = (matR[r][c] + mat1[r][i] * mat2[i][c]) % 1000000007;
                 }
             }
         }
