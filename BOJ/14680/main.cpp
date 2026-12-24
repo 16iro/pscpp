@@ -37,6 +37,7 @@ void solve() {
         for (int x = 0; x < X; x++) {
             for (int y = 0; y < Y; y++) {
                 cin >> mat2[x][y];
+                mat2[x][y] = mat2[x][y] % 1000000007;
             }
         }
         // mat1 = mat1*mat2
