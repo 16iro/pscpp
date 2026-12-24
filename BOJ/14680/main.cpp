@@ -30,6 +30,10 @@ void solve() {
             cout << "-1";
             return;
         }
+        if (r1 == -1) {
+            r1 = r2;
+            c1 = r2;
+        }
         for (int x = 0; x < X; x++) {
             for (int y = 0; y < Y; y++) {
                 cin >> mat2[x][y];
@@ -39,17 +43,17 @@ void solve() {
         for (int r = 0; r < r1; r++) {
             for (int c = 0; c < c2; c++) {
                 for (int i = 0; i < r2; i++) {
-                    matR[r][c] = mat1[r][i] * mat2[i][c];
+                    matR[r][c] += mat1[r][i] * mat2[i][c];
                 }
             }
         }
         for (int r = 0; r < r1; r++) {
             for (int c = 0; c < c2; c++) {
                 mat1[r][c] = matR[r][c];
+                matR[r][c] = 0;
             }
         }
-        r1 = X;
-        c1 = Y;
+        c1 = c2;
     }
     long result = 0;
     for (int r = 0; r < r1; r++) {
