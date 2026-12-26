@@ -8,6 +8,7 @@ pscpp —unified CLI
   python pscpp.py build  BOJ 1234
   python pscpp.py test   BOJ 1234
   python pscpp.py submit BOJ 1234 ["접근 방법 요약"]
+  python pscpp.py clip   BOJ 1234
 """
 
 import argparse
@@ -395,6 +396,44 @@ def cmd_save(plat: str, prob: str, message: str) -> None:
     print(f'Committed & pushed: {commit_msg}')
 
 
+# ── clipboard ────────────────────────────────────────────────
+
+def copy_to_clipboard(text: str) -> bool:
+    """OS별 클립보드 도구로 복사. 성공하면 True."""
+    encoding = 'utf-8'
+    if is_windows():
+        commands = [['clip']]
+        encoding = 'utf-16'  # clip.exe 한글 깨짐 방지
+    elif platform.system() == 'Darwin':
+        commands = [['pbcopy']]
+    else:
+        commands = [['wl-copy'], ['xclip', '-selection', 'clipboard']]
+
+    for cmd in commands:
+        if not shutil.which(cmd[0]):
+            continue
+        # wl-copy/xclip은 백그라운드에 남으므로 출력을 파이프로 잡으면 멈춘다
+        result = subprocess.run(cmd, input=text.encode(encoding),
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if result.returncode == 0:
+            return True
+    return False
+
+
+def cmd_clip(plat: str, prob: str) -> None:
+    rel_path = f'{plat}/{prob}/main.cpp'
+    source = os.path.join(ROOT, rel_path)
+    if not os.path.exists(source):
+        print(f'파일 없음: {rel_path}')
+        return
+    with open(source, encoding='utf-8') as f:
+        code = f.read()
+    if copy_to_clipboard(code):
+        print(f'클립보드에 복사했습니다: {rel_path}')
+    else:
+        print('클립보드 복사 실패 (wl-copy 또는 xclip 확인)')
+
+
 # ── submit ────────────────────────────────────────────────────
 
 def cmd_submit(plat: str, prob: str, message: str) -> None:
@@ -436,6 +475,8 @@ def cmd_submit(plat: str, prob: str, message: str) -> None:
     subprocess.run(['git', '-C', ROOT, 'commit', '-m', commit_msg], check=True, capture_output=True, encoding='utf-8')
     subprocess.run(['git', '-C', ROOT, 'push'], check=True)
     print(f'\nCommitted & pushed: {commit_msg}')
+
+    cmd_clip(plat, prob)
     print('→ BOJ에 직접 제출하세요.')
 
 
@@ -563,6 +604,7 @@ def main() -> None:
         ('new',   '문제 폴더 생성'),
         ('build', '컴파일'),
         ('test',  '예제 입출력 테스트'),
+        ('clip',  'main.cpp를 클립보드에 복사'),
     ]:
         p = sub.add_parser(name, help=help_text)
         p.add_argument('platform', help='플랫폼 (예: BOJ)')
@@ -601,6 +643,7 @@ def main() -> None:
         'new':            lambda: cmd_new(args.platform, prob),
         'build':          lambda: cmd_build(args.platform, prob, env),
         'test':           lambda: cmd_test(args.platform, prob, env),
+        'clip':           lambda: cmd_clip(args.platform, prob),
         'save':           lambda: cmd_save(args.platform, prob, args.message),
         'submit':         lambda: cmd_submit(args.platform, prob, args.message),
         'review-commit':  lambda: cmd_review_commit(args.platform, prob),

@@ -70,6 +70,7 @@ python pscpp.py setup                                       # 초기 설정 (.en
 python pscpp.py new            BOJ 1234                     # 문제 폴더 생성
 python pscpp.py build          BOJ 1234                     # 컴파일
 python pscpp.py test           BOJ 1234                     # 예제 입출력 자동 검증
+python pscpp.py clip           BOJ 1234                     # main.cpp 전체를 클립보드에 복사
 python pscpp.py save           BOJ 1234                     # 풀이 중간 저장 (WIP 커밋)
 python pscpp.py save           BOJ 1234 "BFS 구현중"         # WIP + 메모
 python pscpp.py submit         BOJ 1234 "접근 방법"          # 제출 직전 커밋 (attempt #N)
